@@ -50,6 +50,10 @@ export function getAnalysisBaseUrl() {
 /** @deprecated use getAnalysisBaseUrl */
 export const getOllamaBaseUrl = getAnalysisBaseUrl;
 
+export function getRalConfig() {
+  return getUserConfig()?.ral ?? null;
+}
+
 export const SEARCH_MAX_RESULTS = 20;
 export const SCOUT_MAX_RESULTS = 6;
 export const TRIAGE_MODEL = 'llama-3.1-8b-instant';

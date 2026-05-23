@@ -12,6 +12,7 @@ import {
   MIN_MATCH_SCORE,
   getUserConfig,
   getAnalysisApiKey,
+  getRalConfig,
 } from '../src/config.js';
 
 describe('config', () => {
@@ -87,5 +88,15 @@ describe('getAnalysisApiKey', () => {
 
   it('is a function', () => {
     expect(typeof getAnalysisApiKey).toBe('function');
+  });
+});
+
+describe('getRalConfig', () => {
+  it('is a function', () => {
+    expect(typeof getRalConfig).toBe('function');
+  });
+
+  it('returns null when no user-config.json exists in test env', () => {
+    expect(getRalConfig()).toBeNull();
   });
 });

@@ -69,11 +69,15 @@ export async function ensureSetup({ dryRun = false, autoScript = null } = {}) {
     if (dryRun || !process.stdin.isTTY) return autoScript ?? 'hunter';
 
     const existing = loadUserConfig();
+    const ralSummary = existing.ral
+      ? `€${existing.ral.min}${existing.ral.max ? `–€${existing.ral.max}` : '+'}`
+      : 'not set';
     const summaryLines = [
       `Roles:         ${existing.search.roles.join(', ')}`,
       `Stack:         ${existing.search.stack.join(', ')}`,
       `Company types: ${existing.scout.companyTypes.join(', ')}`,
       `Provider:      ${existing.analysis.provider} (${existing.analysis.model})`,
+      `RAL:           ${ralSummary}`,
     ];
     p.note(summaryLines.join('\n'), 'Current configuration');
 
@@ -120,6 +124,39 @@ export async function ensureSetup({ dryRun = false, autoScript = null } = {}) {
       ],
     }),
   );
+
+  const wantRal = cancelCheck(
+    await p.confirm({
+      message: 'Do you have a target RAL (Annual Gross Salary)?',
+      initialValue: false,
+    }),
+  );
+
+  let ralMin;
+  let ralMax;
+  if (wantRal) {
+    const ralMinRaw = cancelCheck(
+      await p.text({
+        message: 'Minimum RAL in EUR (e.g. 40000):',
+        placeholder: '40000',
+        validate: (v) => {
+          if (!v || isNaN(Number(v)) || Number(v) <= 0)
+            return 'Enter a positive number (e.g. 40000)';
+        },
+      }),
+    );
+    ralMin = Number(ralMinRaw);
+
+    const ralMaxRaw = cancelCheck(
+      await p.text({
+        message: 'Maximum RAL in EUR (optional — press Enter to skip):',
+        placeholder: '60000',
+      }),
+    );
+    ralMax = ralMaxRaw && !isNaN(Number(ralMaxRaw)) && Number(ralMaxRaw) > 0
+      ? Number(ralMaxRaw)
+      : undefined;
+  }
 
   const companyTypesRaw = cancelCheck(
     await p.text({
@@ -273,6 +310,10 @@ export async function ensureSetup({ dryRun = false, autoScript = null } = {}) {
   }
 
   // ── Write user-config.json ────────────────────────────────────────
+  const ralConfig = wantRal
+    ? { min: ralMin, ...(ralMax !== undefined && { max: ralMax }), currency: 'EUR' }
+    : undefined;
+
   const userConfig = {
     search: {
       roles,
@@ -287,16 +328,21 @@ export async function ensureSetup({ dryRun = false, autoScript = null } = {}) {
       contract: ['full-time', 'tempo pieno', 'indeterminato'],
     },
     analysis: analysisConfig,
+    ...(ralConfig && { ral: ralConfig }),
   };
 
   fs.writeFileSync(USER_CONFIG_PATH, JSON.stringify(userConfig, null, 2), 'utf-8');
   p.log.success('Configuration saved to data/user-config.json');
 
+  const ralSummary = ralConfig
+    ? `€${ralConfig.min}${ralConfig.max ? `–€${ralConfig.max}` : '+'}`
+    : 'not set';
   const summaryLines = [
     `Roles:         ${roles.join(', ')}`,
     `Stack:         ${stack.join(', ')}`,
     `Company types: ${companyTypes.join(', ')}`,
     `Provider:      ${analysisConfig.provider} (${analysisConfig.model})`,
+    `RAL:           ${ralSummary}`,
   ];
   p.note(summaryLines.join('\n'), 'Setup complete — summary');
 

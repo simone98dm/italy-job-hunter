@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { callLLM } from './llm_client.js';
-import { getAnalysisProvider, getUserConfig } from './config.js';
+import { getAnalysisProvider, getUserConfig, getRalConfig } from './config.js';
 
 const CV_PATH = path.join(process.cwd(), 'data', 'cv.md');
 
@@ -20,6 +20,15 @@ export async function analyzeJobListing(listing) {
     const stack = config?.search?.stack ?? ['Node.js', 'Vue.js', 'Nuxt', 'Typescript', 'React'];
     const stackList = stack.join(', ');
 
+    const ral = getRalConfig();
+    let ralReportLine = '';
+    let ralPromptLine = '';
+    if (ral) {
+      const rangeStr = ral.max ? `€${ral.min}–€${ral.max}/anno` : `€${ral.min}+/anno`;
+      ralReportLine = `\n💰 <b>RAL</b>: [in linea / sotto target / sopra target / non specificata]`;
+      ralPromptLine = `\n\nIl candidato ha una RAL target di ${rangeStr}. Se il listing menziona la RAL o lo stipendio, valuta se è: in linea, sotto target, o sopra target. Se non è menzionata, scrivi "non specificata".`;
+    }
+
     const systemPrompt = `You are a Senior Headhunter and Career Counselor expert in the Italian tech market.
 Analyze a job listing and cross-reference it with the user's CV to assess real compatibility,
 highlighting strategic strengths (soft skills, business/management background) and technical gaps.
@@ -31,7 +40,7 @@ Structure the response EXACTLY like this:
 🎯 <b>MATCH SCORE TECNICO</b>: [Percentage based on required ${stackList} stack]
 📈 <b>IL SUPERPOTERE (SINERGIA DI BACKGROUND)</b>: [How the user's can provide value to the company]
 ⚠️ <b>ANALISI DEL GAP</b>: [What is missing or should be studied/mentioned in the interview]
-📝 <b>GANCIO PER MESSAGGIO / COPERTINA</b>: [3-4 line text ready to use for a recruiter or LinkedIn message]`;
+📝 <b>GANCIO PER MESSAGGIO / COPERTINA</b>: [3-4 line text ready to use for a recruiter or LinkedIn message]${ralReportLine}${ralPromptLine}`;
 
     const userContent = `### MY CV:\n${cvContent}\n\n### JOB LISTING:\nTitle: ${listing.title}\nLink: ${listing.url}\nText: ${listing.content}`;
 
