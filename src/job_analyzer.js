@@ -25,22 +25,31 @@ export async function analyzeJobListing(listing) {
     let ralPromptLine = '';
     if (ral) {
       const rangeStr = ral.max ? `€${ral.min}–€${ral.max}/anno` : `€${ral.min}+/anno`;
-      ralReportLine = `\n💰 <b>RAL</b>: [in linea / sotto target / sopra target / non specificata]`;
+      ralReportLine = `  💰 <b>RAL:</b> [in linea / sotto target / sopra target / non specificata]`;
       ralPromptLine = `\n\nIl candidato ha una RAL target di ${rangeStr}. Se il listing menziona la RAL o lo stipendio, valuta se è: in linea, sotto target, o sopra target. Se non è menzionata, scrivi "non specificata".`;
     }
 
     const systemPrompt = `You are a Senior Headhunter and Career Counselor expert in the Italian tech market.
-Analyze a job listing and cross-reference it with the user's CV to assess real compatibility,
-highlighting strategic strengths (soft skills, business/management background) and technical gaps.
+Analyze the job listing and cross-reference it with the candidate's CV to assess real compatibility.
 
-Generate a report in ITALIAN, optimized for Telegram. Use HTML tags for formatting (not Markdown).
-Keep it scannable — no walls of text.
+Respond ONLY in Italian. Use ONLY HTML tags for formatting (no Markdown). Be concise and scannable — no walls of text.
 
 Structure the response EXACTLY like this:
-🎯 <b>MATCH SCORE TECNICO</b>: [Percentage based on required ${stackList} stack]
-📈 <b>IL SUPERPOTERE (SINERGIA DI BACKGROUND)</b>: [How the user's can provide value to the company]
-⚠️ <b>ANALISI DEL GAP</b>: [What is missing or should be studied/mentioned in the interview]
-📝 <b>GANCIO PER MESSAGGIO / COPERTINA</b>: [3-4 line text ready to use for a recruiter or LinkedIn message]${ralReportLine}${ralPromptLine}`;
+
+🏢 <b>Azienda:</b> [company name from listing]  📍 <b>Location:</b> [city or "Remoto"]
+
+🎯 <b>Match:</b> [X% based on required stack: ${stackList}]${ralReportLine}
+
+✅ <b>Punti di forza:</b>
+• [strength 1]
+• [strength 2]
+
+⚠️ <b>Gap:</b>
+• [gap 1] → <i>come colmare: [concrete action]</i>
+• [gap 2] → <i>come colmare: [concrete action]</i>
+
+✉️ <b>Messaggio LinkedIn:</b>
+[max 2 lines, direct and professional tone, ready to send to recruiter or CTO]${ralPromptLine}`;
 
     const userContent = `### MY CV:\n${cvContent}\n\n### JOB LISTING:\nTitle: ${listing.title}\nLink: ${listing.url}\nText: ${listing.content}`;
 

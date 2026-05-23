@@ -6,7 +6,7 @@ import { searchJobListings } from './src/search_engine.js';
 import { searchCareerListings } from './src/career_search.js';
 import { runTriage } from './src/triage_filter.js';
 import { analyzeJobListing } from './src/job_analyzer.js';
-import { sendBatchedReport } from './src/telegram_sender.js';
+import { sendBatchedReport, cleanLLMHtml } from './src/telegram_sender.js';
 import { loadSeen, saveSeen } from './src/seen_store.js';
 import { wait, deduplicateByUrl, parseMatchScore } from './src/utils.js';
 import { API_DELAY_MS, MIN_MATCH_SCORE, getAnalysisProvider } from './src/config.js';
@@ -55,7 +55,8 @@ async function runHunter() {
     if (passed) {
       console.log(`🔥 [APPROVED] Match found: "${listing.title}"`);
       console.log(`🤖 [STAGE 3] Generating analysis with ${getAnalysisProvider()}...`);
-      const report = await analyzeJobListing(listing);
+      const rawReport = await analyzeJobListing(listing);
+      const report = cleanLLMHtml(rawReport);
       const score = parseMatchScore(report);
 
       if (score !== null && score < MIN_MATCH_SCORE) {
@@ -64,7 +65,7 @@ async function runHunter() {
         );
       } else {
         approvedCards.push(
-          `💼 <b>${listing.title.toUpperCase()}</b>\n\n${report}\n\n🔗 <a href="${listing.url}">Apply: ${listing.title}</a>`,
+          `💼 <b>${listing.title.toUpperCase()}</b>\n\n${report}\n\n🔗 <a href="${listing.url}">Candidati →</a>`,
         );
       }
     } else {

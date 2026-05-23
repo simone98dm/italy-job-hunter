@@ -21,6 +21,21 @@ export function convertMarkdownToHtml(text) {
 }
 
 /**
+ * Cleans LLM output that is expected to already contain HTML tags.
+ * Converts any leaked Markdown bold/italic without escaping existing HTML tags.
+ * Safe to call on mixed HTML+Markdown output from language models.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+export function cleanLLMHtml(text) {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/\*(.+?)\*/g, '<i>$1</i>')
+    .trim();
+}
+
+/**
  * Sends an HTML-formatted message to the configured Telegram chat.
  * The caller is responsible for providing valid Telegram HTML
  * (supported tags: <b>, <i>, <u>, <s>, <code>, <pre>, <a href="...">).

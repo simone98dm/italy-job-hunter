@@ -5,7 +5,7 @@ import { ensureSetup } from './src/setup/wizard.js';
 import { scoutRetailTechCompanies } from './src/company_scouter.js';
 import { runCompanyTriage } from './src/triage_filter.js';
 import { analyzeSpontaneousApplication } from './src/spontaneous_analyzer.js';
-import { sendBatchedReport } from './src/telegram_sender.js';
+import { sendBatchedReport, cleanLLMHtml } from './src/telegram_sender.js';
 import { wait } from './src/utils.js';
 import { API_DELAY_MS } from './src/config.js';
 
@@ -34,9 +34,9 @@ export async function runScouting() {
     }
 
     console.log(`\n🏢 Analyzing positioning for: "${company.name}"...`);
-    const report = await analyzeSpontaneousApplication(company);
+    const rawReport = await analyzeSpontaneousApplication(company);
     pitchCards.push(
-      `🏢 <b>COMPANY: ${company.name.toUpperCase()}</b>\n🌐 <a href="${company.url}">Visit website</a>\n\n${report}`,
+      `🏢 <b>${company.name.toUpperCase()}</b>\n🌐 <a href="${company.url}">Visita il sito</a>\n\n${cleanLLMHtml(rawReport)}`,
     );
 
     await wait(API_DELAY_MS);
