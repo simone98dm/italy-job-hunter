@@ -195,6 +195,99 @@ describe('ensureSetup — dry-run', () => {
   });
 });
 
+// ── RAL config written correctly ──────────────────────────────────────────
+describe('ensureSetup — RAL config is written when provided', () => {
+  it('writes ral.min and ral.max when user enters a RAL range', async () => {
+    vi.mocked(fs.existsSync).mockImplementation((filePath) => String(filePath) === '/fake/cv.md');
+    vi.mocked(fs.readFileSync).mockImplementation(() => {
+      throw new Error('ENOENT');
+    });
+    vi.mocked(fs.mkdirSync).mockImplementation(() => {});
+    vi.mocked(fs.copyFileSync).mockImplementation(() => {});
+
+    let writtenConfig = null;
+    vi.mocked(fs.writeFileSync).mockImplementation((filePath, content) => {
+      if (String(filePath).endsWith('user-config.json')) {
+        writtenConfig = JSON.parse(content);
+      }
+    });
+
+    vi.mocked(p.isCancel).mockReturnValue(false);
+    vi.mocked(p.intro).mockImplementation(() => {});
+    vi.mocked(p.outro).mockImplementation(() => {});
+    vi.mocked(p.note).mockImplementation(() => {});
+    vi.mocked(p.log.success).mockImplementation(() => {});
+    vi.mocked(p.spinner).mockReturnValue({ start: vi.fn(), stop: vi.fn() });
+
+    // text answers in order: roles, stack, min RAL, max RAL, company types, cv path
+    const textAnswers = [
+      'Full Stack Developer',
+      'Vue.js, Node.js',
+      '40000',
+      '60000',
+      'startup',
+      '/fake/cv.md',
+    ];
+    let idx = 0;
+    vi.mocked(p.text).mockImplementation(() => Promise.resolve(textAnswers[idx++]));
+
+    // select: remoteOnly, provider, model, script
+    vi.mocked(p.select)
+      .mockResolvedValueOnce(true)           // remoteOnly
+      .mockResolvedValueOnce('ollama')       // provider
+      .mockResolvedValueOnce('qwen3.5:latest') // model
+      .mockResolvedValueOnce('hunter');      // script
+
+    // confirm: wantRal → true (Telegram is skipped because readEnvKey returns 'mock-key')
+    vi.mocked(p.confirm).mockResolvedValueOnce(true);
+
+    await ensureSetup();
+
+    expect(writtenConfig.ral).toEqual({ min: 40000, max: 60000, currency: 'EUR' });
+  });
+
+  it('does not write ral key when user skips the RAL step', async () => {
+    vi.mocked(fs.existsSync).mockImplementation((filePath) => String(filePath) === '/fake/cv.md');
+    vi.mocked(fs.readFileSync).mockImplementation(() => {
+      throw new Error('ENOENT');
+    });
+    vi.mocked(fs.mkdirSync).mockImplementation(() => {});
+    vi.mocked(fs.copyFileSync).mockImplementation(() => {});
+
+    let writtenConfig = null;
+    vi.mocked(fs.writeFileSync).mockImplementation((filePath, content) => {
+      if (String(filePath).endsWith('user-config.json')) {
+        writtenConfig = JSON.parse(content);
+      }
+    });
+
+    vi.mocked(p.isCancel).mockReturnValue(false);
+    vi.mocked(p.intro).mockImplementation(() => {});
+    vi.mocked(p.outro).mockImplementation(() => {});
+    vi.mocked(p.note).mockImplementation(() => {});
+    vi.mocked(p.log.success).mockImplementation(() => {});
+    vi.mocked(p.spinner).mockReturnValue({ start: vi.fn(), stop: vi.fn() });
+
+    // text answers: roles, stack, company types, cv path (no RAL texts — user declined)
+    const textAnswers = ['Full Stack Developer', 'Vue.js', 'startup', '/fake/cv.md'];
+    let idx = 0;
+    vi.mocked(p.text).mockImplementation(() => Promise.resolve(textAnswers[idx++]));
+
+    vi.mocked(p.select)
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce('ollama')
+      .mockResolvedValueOnce('qwen3.5:latest')
+      .mockResolvedValueOnce('hunter');
+
+    // confirm: wantRal → false
+    vi.mocked(p.confirm).mockResolvedValueOnce(false);
+
+    await ensureSetup();
+
+    expect(writtenConfig.ral).toBeUndefined();
+  });
+});
+
 // ── Ollama config written correctly ───────────────────────────────────────
 describe('ensureSetup — Ollama config is written correctly', () => {
   it('writes provider=ollama with the selected model and correct baseUrl', async () => {
